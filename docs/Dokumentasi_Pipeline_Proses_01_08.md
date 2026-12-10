@@ -2,7 +2,7 @@
 **Proyek:** Analisis Kerawanan dan Potensi Penyebaran Kebakaran Berbasis Citra Satelit  
 **Wilayah Studi:** Kawasan Permukiman Padat Kecamatan Tambora, Jakarta Barat (11 Kelurahan)  
 **Dataset Utama:** 11 Citra RGB Google Earth (`dataset/raw/*.jpg`, resolusi `8192 × 5372 px` / ~44,01 MP, format 8-bit `uint8`)  
-**Cakupan Audit:** Commit `6e8bbaa` (*Proses 08: OBIA + Random Forest*), seluruh notebook `01`–`08`, skrip `08_sample_ground_truth.py`, dan artefak keluaran di `results/`
+**Cakupan Audit & Pembaruan:** Commit `6e8bbaa` (*Proses 08: OBIA + Random Forest*) beserta **pembaruan optimasi Tahap `08` (38 fitur, Hue melingkar, 6 indeks spektral RGB, majority voting, dan 5-Fold OOF CV)**, seluruh notebook `01`–`08`, skrip `08_sample_ground_truth.py`, dan artefak keluaran di `results/`
 
 ---
 
@@ -48,7 +48,7 @@ dataset/raw/*.jpg (11 Citra RGB 8192x5372)
 | **05** | `05_image_enhancement.ipynb` | Mengangkat detail gang gelap & menajamkan tepi | CLAHE pada kanal $L^*$ CIELAB, Bilateral Filter, Unsharp Masking | `{kel}_enhanced.jpg`, `enhancement_metrics.csv` | 11 Kelurahan |
 | **06** | `06_feature_denoising_and_structural_extraction.ipynb` | Ekstraksi fitur koridor jalan & celah lembah | Bilateral Smooth, Black-Hat Valley, ExG, 12-Dir Line Opening, Collinear Linking, Sato | `_bilateral_smooth.png`, `_.npy` (Black-Hat, Road, Sato) | 11 Kelurahan |
 | **07** | `07_landcover_classification_and_risk_zonation.ipynb` | Klasifikasi 5 kelas & zonasi kerawanan blok | Rule-based (ExG, HSV, Otsu, Black-Hat, Watershed), EDT jarak jalan/air, klaster 8-conn | `tambora_zonasi_blok_kerawanan_all.csv`, peta zonasi | 11 Kelurahan |
-| **08** | `08_building_detection_and_identification.ipynb` + `08_sample_ground_truth.py` | Klasifikasi material atap & objek lingkungan (8 kelas) | GUI Tkinter Ground Truth, SLIC Superpixel (21 fitur), Random Forest (200 trees), filter topologi | `ground_truth_samples.csv`, `ml_evaluation_report.txt`, `Duri-Selatan_ml_material_map.png` | 1 Kelurahan (Duri Selatan) |
+| **08** | `08_building_detection_and_identification.ipynb` + `08_sample_ground_truth.py` | Klasifikasi material atap & objek lingkungan (8 kelas) | GUI Tkinter Ground Truth, SLIC Superpixel (38 fitur + 6 indeks RGB), Random Forest (300 trees), filter topologi | `ground_truth_samples.csv`, `ml_evaluation_report.txt`, `Duri-Selatan_ml_material_map.png` | 1 Kelurahan (Duri Selatan) |
 
 ---
 
@@ -204,36 +204,40 @@ Terlihat disparitas skala lebih dari 2 kali lipat antara **Duri Utara (`13.44 cm
 ---
 
 ### Proses 08 — Klasifikasi Bahan Atap & Objek Berbasis OBIA + Random Forest (`08_building_detection_and_identification.ipynb` + `08_sample_ground_truth.py`)
-- **Input:** `{kel}_enhanced.jpg` (`05`), `{kel}_bilateral_smooth.png`, `_blackhat_valley.npy`, `_sato_tubeness.npy`, `_road_tubeness.npy` (`06`), `_mask.png` (`02`), `spatial_calibration.csv` (`03`), dan `ground_truth_samples.csv` (hasil anotasi GUI).
+- **Input:** `{kel}_ROI.jpg` & `_mask.png` (`02`), `spatial_calibration.csv` (`03`), `{kel}_enhanced.jpg` (`05`), `{kel}_bilateral_smooth.png`, `_blackhat_valley.npy`, `_sato_tubeness.npy`, `_road_tubeness.npy` (`06`), dan `ground_truth_samples.csv` (hasil anotasi GUI).
 - **Output:** `results/08_ml_object_detection/ground_truth_samples.csv`, `ml_evaluation_report.txt`, `ml_confusion_matrix.png`, `Duri-Selatan_ml_material_map.png`, `ringkasan_bahan_atap_ml.csv` *(catatan: folder `results/08_building_detection/` berisi sisa keluaran versi Watershed klasik lama)*.
 - **Tujuan:** Mengintegrasikan *Object-Based Image Analysis* (OBIA) dan *Machine Learning* untuk mengklasifikasikan **8 kelas objek**, khususnya **4 tipe material atap** guna pemetaan kerentanan fisik terhadap api (`Atap_Genteng`, `Atap_Seng_Cerah`, `Atap_Seng_Karat`, `Atap_Asbes_Beton`) serta objek pendukung (`Jalan`, `Pohon_Vegetasi`, `Air`, `Bayangan_Gang`).
 - **Metode & Parameter Kunci:**
-  1. **Pengambilan Ground Truth (`08_sample_ground_truth.py`):** Aplikasi GUI interaktif berbasis Tkinter + Pillow pada skala `0.5x`. Hingga audit ini, terkumpul **`1.201` titik sampel** pada kelurahan pilot **Duri Selatan** (rincian klik mentah: `Atap_Genteng` 288, `Jalan` 284, `Atap_Asbes_Beton` 174, `Bayangan_Gang` 120, `Atap_Seng_Cerah` 110, `Atap_Seng_Karat` 82, `Air` 72, `Pohon_Vegetasi` 71).
+  1. **Pengambilan Ground Truth (`08_sample_ground_truth.py`):** Aplikasi GUI interaktif berbasis Tkinter + Pillow pada skala `0.5x`. Terkumpul **`1.201` titik sampel** pada kelurahan pilot **Duri Selatan** (rincian klik mentah: `Atap_Genteng` 288, `Jalan` 284, `Atap_Asbes_Beton` 174, `Bayangan_Gang` 120, `Atap_Seng_Cerah` 110, `Atap_Seng_Karat` 82, `Air` 72, `Pohon_Vegetasi` 71).
   2. **Segmentasi Superpixel SLIC:** `slic(rgb_smo, n_segments=n_seg, compactness=14.0, sigma=0.5, max_num_iter=5, enforce_connectivity=False)` dengan target luas ~25 $\text{m}^2$ per segmen (`n_seg` dibatasi `[1.200, 15.000]`).
-  3. **Ekstraksi 21 Fitur per Superpixel (`build_superpixel_features`):**
-     - **Fitur Warna Bersih (`06` — 9 fitur):** `L_mean`, `L_std`, `a_mean`, `b_mean`, `chroma_mean`, `H_mean`, `S_mean`, `V_mean`, `exg_mean`.
-     - **Fitur Tekstur Permukaan (`05` — 2 fitur):** `tex_std_mean` (simpangan baku lokal $5\times 5$ pada citra *enhanced* pra-smoothing) dan `tex_lap_mean` (rata-rata $|\nabla^2 I|$ dengan `ksize=3`).
-     - **Fitur Struktural & Konteks 15 m (`06` — 6 fitur):** `bh_mean`, `sato_mean`, `road_prob_mean`, `L_rel_15m` (beda kecerahan terhadap lingkungan 15 m), `chroma_rel_15m`, `road_dist_m` (jarak Euclidean ke koridor jalan `06`).
+  3. **Ekstraksi 38 Fitur per Superpixel (`build_superpixel_features`):**
+     - **Fitur Warna Bersih (`06` — 12 fitur):** `L_mean`, `L_std`, `a_mean`, `a_std`, `b_mean`, `b_std`, `chroma_mean`, representasi melingkar Hue (`H_sin_mean`, `H_cos_mean`), `S_mean`, `S_std`, dan `V_mean`.
+     - **Fitur Warna Alami Pra-CLAHE (`02` — 7 fitur):** `L_raw_mean`, `L_raw_std`, `a_raw_mean`, `b_raw_mean`, `chroma_raw_mean`, `S_raw_mean`, dan `V_raw_mean`.
+     - **Indeks Spektral Berbasis RGB (6 fitur):** `exg_mean` ($2G-R-B$), `vari_mean` ($\frac{G-R}{G+R-B}$), `ngrdi_mean` ($\frac{G-R}{G+R}$), `gli_mean` ($\frac{2G-R-B}{2G+R+B}$), `red_rb_mean` ($\frac{R-B}{R+B}$), dan `red_rg_mean` ($\frac{R-G}{R+G}$).
+     - **Fitur Tekstur Permukaan (`05` — 3 fitur):** `tex_std_mean` (simpangan baku lokal $5\times 5$), `tex_lap_mean` ($|\nabla^2 I|$), dan `tex_grad_mean` (magnitudo gradien Sobel).
+     - **Fitur Struktural & Konteks 15 m (`06` — 6 fitur):** `bh_mean`, `sato_mean`, `road_prob_mean`, `L_rel_15m`, `chroma_rel_15m`, `road_dist_m`.
      - **Fitur Geometri (`regionprops_table` — 4 fitur):** `area_m2`, `solidity`, `eccentricity`, `aspect_ratio`.
   4. **Pelatihan Model `RandomForestClassifier`:**
-     - Deduplikasi titik klik menjadi superpixel unik (`drop_duplicates(subset=["seg_id"], keep="last")`), split latih/uji **75% / 25%** (*stratified*), evaluasi **5-Fold Stratified Cross-Validation**, parameter model `n_estimators=200`, `max_depth=18`, `class_weight="balanced"`, `random_state=42`. Sebelum inferensi penuh, model dilatih ulang (*re-fit*) pada 100% segmen berlabel.
+     - Agregasi label klik menjadi superpixel unik menggunakan **majority voting per `["kelurahan", "seg_id"]`** (`1.201` klik → **`810` superpixel unik**, `1` konflik label terselesaikan), diurutkan deterministik.
+     - Parameter model: `n_estimators=300`, `max_depth=18`, `class_weight="balanced"`, `random_state=42`; dievaluasi memakai **5-Fold Stratified Out-of-Fold Cross-Validation**, lalu di-*re-fit* pada 100% segmen berlabel sebelum inferensi penuh.
   5. **Post-Processing Topologi Objek Pasca-Prediksi:**
      - *Road Anchor:* Segmen dengan `road_prob_mean >= 0.40` (atau `>= 0.15` dengan probabilitas RF Jalan $\ge 0.25$) dikunci sebagai `Jalan`.
      - *Filter Komponen Air:* Hanya mempertahankan komponen `Air` kontinu $\ge 180\text{ m}^2$.
      - *Filter Komponen Jalan:* Hanya mempertahankan segmen koridor/lembah yang membentuk komponen memanjang (`axis_major_length >= 22.0 m` dan `aspect >= 2.2`) atau `road_prob_mean >= 0.25`. Segmen `Air`/`Jalan` yang gugur dialihkan ke kelas alternatif non-Jalan/non-Air dengan probabilitas tertinggi.
 - **Hasil Kuantitatif Aktual (`ml_evaluation_report.txt` & `ringkasan_bahan_atap_ml.csv`):**
-  - **5-Fold CV Accuracy:** **`74.59% (+/- 2.67%)`**; **Test Accuracy (25% split, 201 segmen uji):** **`74%`** (`macro avg` F1 = `0.63`, `weighted avg` F1 = `0.71`).
+  - **5-Fold CV Accuracy:** **`75.68% (+/- 2.39%)`** | **5-Fold Macro F1:** **`70.59% (+/- 3.42%)`** (naik dari baseline `74.59%` CV / `0.63` Macro F1).
+  - **Evaluasi Out-of-Fold Keseluruhan (`810` segmen unik):** Accuracy = **`76%`**, `macro avg` F1 = **`0.71`**, `weighted avg` F1 = **`0.74`** (waktu inferensi `2,8` detik).
 
-| Kelas Objek | Precision | Recall | F1-Score | Support (Test Split 25%) | Proporsi di Duri Selatan (%) |
+| Kelas Objek | Precision | Recall | F1-Score | Support (OOF 810 Segmen) | Proporsi di Duri Selatan (%) |
 | :--- | ---: | ---: | ---: | ---: | ---: |
-| **Atap_Genteng** | 0,70 | 0,90 | **0,79** | 31 | 10,40 |
-| **Atap_Seng_Cerah** | 0,89 | 0,84 | **0,86** | 19 | 12,92 |
-| **Atap_Seng_Karat** | **0,00** | **0,00** | **0,00** | 11 | 0,77 |
-| **Atap_Asbes_Beton** | 0,73 | 0,75 | **0,74** | 36 | 42,82 |
-| **Jalan** | 0,70 | 0,76 | **0,73** | 55 | 9,66 |
-| **Pohon_Vegetasi** | 0,89 | 1,00 | **0,94** | 17 | 6,11 |
-| **Air** | 0,50 | 0,18 | **0,27** | 11 | 0,60 |
-| **Bayangan_Gang** | 0,70 | 0,76 | **0,73** | 21 | 16,73 |
+| **Atap_Genteng** | 0,68 | 0,87 | **0,76** | 127 | 9,59 |
+| **Atap_Seng_Cerah** | 0,89 | 0,85 | **0,87** | 75 | 12,93 |
+| **Atap_Seng_Karat** | **0,29** | **0,08** | **0,13** | 48 | 0,93 |
+| **Atap_Asbes_Beton** | 0,74 | 0,72 | **0,73** | 145 | 42,24 |
+| **Jalan** | 0,76 | 0,80 | **0,78** | 219 | 11,44 |
+| **Pohon_Vegetasi** | 0,89 | 0,89 | **0,89** | 66 | 5,94 |
+| **Air** | 0,82 | 0,69 | **0,75** | 45 | 0,58 |
+| **Bayangan_Gang** | 0,74 | 0,78 | **0,76** | 85 | 16,35 |
 
 ---
 
@@ -255,18 +259,15 @@ Dalam penginderaan jauh (*remote sensing*), **indeks spektral** adalah rumus kom
 
 ### B. Apakah Sudah Diterapkan di Proyek Ini?
 
-> **Status: BELUM diterapkan, dan TIDAK BISA langsung diterapkan pada dataset saat ini.**
-> - **Penyebab Teknis:** Seluruh citra mentah di `dataset/raw/` adalah **citra RGB 3-kanal (`.jpg`) hasil ekspor Google Earth** yang hanya menyimpan spektrum tampak (**Red, Green, Blue**). Data tersebut **tidak memiliki kanal inframerah dekat (NIR)** maupun **inframerah gelombang pendek (SWIR)** yang menjadi komponen wajib rumus NDVI, NDBI, NDWI, maupun LSWI.
-> - **Substitusi Berbasis RGB yang Sudah Diterapkan:** Untuk memisahkan vegetasi dan material pada citra RGB tanpa band NIR/SWIR, proyek ini telah menerapkan:
->   1. **ExG (*Excess Green Index*)** $= 2G - R - B$ (pada Tahap `06`, `07`, dan `08`) sebagai pengganti NDVI untuk mendeteksi vegetasi.
->   2. **Transformasi Ruang Warna Perseptual (CIELAB & HSV)** termasuk `Chroma`, `L*`, `a*`, `b*`, serta **kontras lokal 15 m** (`L_rel_15m`, `chroma_rel_15m`) pada Tahap `08`.
+> **Status: Indeks Multispektral (NIR/SWIR) BELUM diterapkan; Indeks Spektral Berbasis RGB SUDAH diterapkan.**
+> - **Kendala Indeks Multispektral:** Seluruh citra mentah di `dataset/raw/` adalah **citra RGB 3-kanal (`.jpg`) hasil ekspor Google Earth** yang hanya menyimpan spektrum tampak (**Red, Green, Blue**). Data tersebut **tidak memiliki kanal inframerah dekat (NIR)** maupun **inframerah gelombang pendek (SWIR)** yang menjadi komponen wajib rumus NDVI, NDBI, NDWI, maupun LSWI.
+> - **Indeks Spektral RGB yang Sudah Diterapkan:**
+>   1. **ExG (*Excess Green Index*)** $= 2G - R - B$ pada Tahap `06`, `07`, dan `08` sebagai pengganti NDVI untuk mendeteksi vegetasi.
+>   2. **5 Indeks Spektral RGB Tambahan pada Tahap `08`:** **VARI** ($\frac{G-R}{G+R-B}$), **NGRDI** ($\frac{G-R}{G+R+\epsilon}$), **GLI** ($\frac{2G-R-B}{2G+R+B+\epsilon}$), serta **Redness / Rust Index** (`red_rb` $= \frac{R-B}{R+B+\epsilon}$ dan `red_rg` $= \frac{R-G}{R+G+\epsilon}$).
+>   3. **Fitur Ruang Warna Perseptual & Konteks:** `CIELAB` ($L^*, a^*, b^*, C^*$), `HSV` dengan Hue melingkar (`H_sin`, `H_cos`), serta kontras lokal 15 m (`L_rel_15m`, `chroma_rel_15m`) pada Tahap `08`.
 
-### C. Opsi Pengembangan Jika Ingin Menambah Indeks Spektral
-1. **Tetap di Citra Google Earth (Tanpa Ganti Dataset) — Indeks Spektral RGB:** Tambahkan indeks berbasis kanal tampak langsung ke daftar fitur Tahap `08`, antara lain:
-   - **VARI** (*Visible Atmospherically Resistant Index*): $\frac{G - R}{G + R - B}$
-   - **NGRDI** (*Normalized Green-Red Difference Index*): $\frac{G - R}{G + R + \epsilon}$
-   - **Redness / Rust Index** (khusus membantu memisahkan `Atap_Genteng` vs `Atap_Seng_Karat` vs `Atap_Asbes_Beton`): $\frac{R - B}{R + B + \epsilon}$ dan $\frac{R - G}{R + G + \epsilon}$.
-2. **Fusi Multi-Sensor (Opsional Skala Grid):** Jika membutuhkan **NDVI, NDBI, NDWI, dan LSWI asli**, unduh citra **Sentinel-2 L2A** (resolusi spasial 10–20 m/piksel) untuk wilayah Tambora dan agregasikan nilainya ke setiap sel grid **$50\text{ m} \times 50\text{ m}$** dari Tahap `04` sebagai fitur tambahan tingkat blok. (Catatan: Sentinel-2 tidak cukup tajam untuk membedakan atap rumah individual seluas 20–50 $\text{m}^2$, sehingga Google Earth tetap wajib dipertahankan untuk segmentasi objek.)
+### C. Opsi Pengembangan Lanjutan (Jika Membutuhkan Indeks NIR/SWIR Asli)
+- **Fusi Multi-Sensor Sentinel-2 (Skala Grid 50 m):** Jika ingin menggunakan **NDVI, NDBI, NDWI, dan LSWI asli**, unduh citra **Sentinel-2 L2A** (resolusi spasial 10–20 m/piksel) untuk wilayah Tambora dan agregasikan nilainya ke setiap sel grid **$50\text{ m} \times 50\text{ m}$** dari Tahap `04` sebagai fitur tambahan tingkat blok. (Catatan: Sentinel-2 tidak cukup tajam untuk membedakan atap rumah individual seluas 20–50 $\text{m}^2$, sehingga Google Earth tetap wajib dipertahankan untuk segmentasi objek.)
 
 ---
 
@@ -283,31 +284,24 @@ Dalam penginderaan jauh (*remote sensing*), **indeks spektral** adalah rumus kom
 | **05 (Enhancement)** | **Tepat** | **Dibutuhkan** | CLAHE LAB menjaga warna dan mengangkat bayangan gang; artefak `enhanced.jpg` dipakai langsung oleh `06` dan sebagai **fitur tekstur** di `08`. |
 | **06 (Fitur Struktural)** | **Tepat** *(catatan dokumentasi)* | **Dibutuhkan** | Ke-4 keluarannya (`bilateral_smooth`, `blackhat_valley`, `road_tubeness`, `sato_tubeness`) kini **semuanya terpakai** oleh `07` dan `08`. *(Catatan: nama variabel/markdown di `06`/`07` masih menyebut `road_tubeness` sebagai "Sato Road Tubeness", padahal metode utamanya adalah 12-Direction Line Opening + Collinear Linking dan fitur Sato disimpan terpisah di `sato_tubeness.npy`.)* |
 | **07 (Klasifikasi & Zonasi)** | **Tepat, tapi tumpang tindih dengan 08** | **Dibutuhkan** | Satu-satunya tahap yang menghasilkan peta zonasi kerawanan 11 kelurahan. Namun klasifikasi 5 kelasnya masih berbasis aturan manual, dan terdapat beberapa konstanta `PARAMS` sisa kode lama (`ROAD_SATO_PCT`, `ROAD_MIN_LEN_M`, `ROAD_MIN_AREA_M2`) yang tidak lagi dipakai di fungsi. |
-| **08 (OBIA + Random Forest)** | **Arah Tepat, Belum Selesai** | **Dibutuhkan, perlu integrasi** | Konsep OBIA + Random Forest untuk memetakan material atap sudah tepat secara metodologi, **namun terdapat 5 temuan teknis penting** yang perlu segera diperbaiki sebelum dipakai ke seluruh 11 kelurahan. |
+| **08 (OBIA + Random Forest)** | **Tepat** *(pilot 1 kelurahan)* | **Dibutuhkan, perlu integrasi** | Konsep OBIA + Random Forest sudah diperbarui ke 38 fitur, Hue melingkar, 6 indeks RGB, majority voting, dan 5-Fold OOF CV (`75.68%` Acc, `Air` F1 `0.75`), namun masih menyisakan peningkatan `Atap_Seng_Karat` (`F1=0.13`) serta ekspansi ke 11 kelurahan & integrasi ke `07`. |
 
 ---
 
-### B. 5 Temuan Kritis pada Proses `08` & Rekomendasi Perbaikan
+### B. Status Perbaikan Proses `08` & Pekerjaan Lanjutan
 
-1. **Performa Gagal pada Kelas Kritis `Atap_Seng_Karat` (`F1 = 0.00`) dan `Air` (`F1 = 0.27`)**
-   - Berdasarkan `results/08_ml_object_detection/ml_evaluation_report.txt`, meskipun akurasi 5-Fold CV mencapai `74.59%`, Random Forest mencatat **Precision = `0.00`, Recall = `0.00`, F1 = `0.00`** untuk **`Atap_Seng_Karat`** (11 segmen uji), padahal kelas ini disebut sebagai **material paling rentan terbakar**. Kelas **`Air`** juga sangat rendah (`F1 = 0.27`, recall `0.18`).
-   - *Rekomendasi:* Periksa matriks kebingungan (*confusion matrix*) untuk melihat ke kelas mana `Atap_Seng_Karat` tertukar (kemungkinan besar ke `Atap_Genteng` atau `Atap_Asbes_Beton`), perbanyak sampel unik yang tersebar (bukan klik berdekatan pada satu atap), serta tambahkan fitur **indeks kemerahan/karat RGB** dan **fitur tekstur GLCM** (homogenitas/energi/entropi lokal).
+#### 1. Perbaikan Teknis yang Sudah Diselesaikan
+1. **Perbaikan Distorsi Hue Melingkar:** Fitur `H_mean` diganti dengan `H_sin_mean` dan `H_cos_mean` sehingga warna merah/oranye/cokelat di batas $0^\circ/180^\circ$ tidak lagi terdistorsi.
+2. **Penambahan Warna Alami Pra-CLAHE, Tekstur Sobel & 6 Indeks Spektral RGB:** Total fitur diperluas menjadi **38 fitur** (`ExG`, `VARI`, `NGRDI`, `GLI`, `red_rb`, `red_rg`, warna pra-CLAHE dari `_ROI.jpg`, dan gradien Sobel). Hasilnya, **5-Fold CV Accuracy naik menjadi `75.68%`**, **Macro F1 naik dari `0.63 → 0.71`**, F1 kelas **`Air` melonjak dari `0.27 → 0.75`**, dan `Atap_Seng_Karat` naik dari `0.00 → 0.13`.
+3. **Perbaikan Deduplikasi & Evaluasi OOF:** Mengubah `drop_duplicates(subset=["seg_id"])` menjadi **majority voting per `["kelurahan", "seg_id"]`** dengan pengurutan deterministik (`810` superpixel unik dari `1.201` klik), dievaluasi penuh via **5-Fold Stratified Out-of-Fold CV**.
+4. **Sinkronisasi Dokumentasi & `.gitignore`:** Memperbarui markdown Cell 1 notebook `08` ($\mathbb{R}^{38}$, $T=300$) serta menambahkan `.gitignore` untuk `.DS_Store`, `__pycache__/`, `*.py[cod]`, `.ipynb_checkpoints/`, dan `~$*.docx`.
 
-2. **Bug Distorsi Rata-Rata Linear pada Kanal Hue HSV (`H_mean`)**
-   - Pada `build_superpixel_features`, nilai Hue dirata-ratakan secara linear (`seg_mean(hsv[..., 0])`). Padahal kanal Hue bersifat melingkar (*circular*: nilai `0` dan `180` di OpenCV sama-sama merah). Merata-ratakan piksel atap merah/oranye/cokelat karat di sekitar batas `0`/`180` menghasilkan nilai tengah buatan (area cyan/hijau ~90).
-   - *Rekomendasi:* Ubah fitur `H_mean` menjadi representasi trigonometri melingkar **`H_sin = sin(2πH/180)`** dan **`H_cos = cos(2πH/180)`** sebelum dirata-ratakan per superpixel.
-
-3. **Bug Deduplikasi Sampel & Potensi Tabrakan ID Antar-Kelurahan**
-   - Dari **1.201 titik klik** di `ground_truth_samples.csv`, banyak titik jatuh di superpixel yang sama (di `08_building_detection_and_identification.ipynb`, baris duplikat langsung dibuang dengan `drop_duplicates(subset=["seg_id"], keep="last")`, menyisakan test split 201 segmen pada rasio 25%).
-   - Jika suatu saat sampel ground truth ditambahkan dari **kelurahan ke-2 dan seterusnya**, penomoran `seg_id` SLIC selalu dimulai dari `1` di tiap kelurahan sehingga `subset=["seg_id"]` akan **menghapus sampel valid dari kelurahan lain**.
-   - *Rekomendasi:* Ganti kunci deduplikasi menjadi **`subset=["kelurahan", "seg_id"]`**, gunakan *majority voting* label bila 1 superpixel diklik >1 kali dengan label berbeda, dan pertimbangkan pengambilan sampel berbasis blok/wilayah terpisah (*Spatial Group K-Fold*) agar skor validasi tidak optimistis akibat segmen bertetangga yang hampir identik.
-
-4. **Proses `07` dan `08` Masih Berdiri Terpisah & `08` Baru Mencakup 1 Kelurahan**
-   - Saat ini `07` (zonasi risiko 11 kelurahan tanpa membedakan material atap) dan `08` (klasifikasi 4 bahan atap baru di **Duri Selatan**) berjalan paralel tanpa sambungan output. Keduanya juga melakukan pekerjaan berulang pada klasifikasi `Jalan`, `Vegetasi`, `Air`, dan `Bayangan`.
-   - Selain itu, melatih model hanya pada 1 kelurahan (**Duri Selatan**, `GSD = 13.45 cm/px`) lalu langsung menerapkannya ke kelurahan dengan resolusi jauh lebih kasar (**Tanah Sereal**, `GSD = 30.26 cm/px` atau **Roa Malaka**, `21.67 cm/px`) berisiko mengalami pergeseran distribusi (*domain shift*) pada fitur tekstur (`tex_lap_mean`, `tex_std_mean`) dan luas segmen.
-   - *Rekomendasi:* Ambil sampel *ground truth* tambahan secara proporsional dari 2–3 kelurahan dengan GSD berbeda (misal Tambora/Duri Selatan + Pekojan/Tanah Sereal), lalu **agregasikan output probabilitas/proporsi bahan atap dari Tahap `08` ke dalam tabel grid $50\text{ m} \times 50\text{ m}$ Tahap `04`/`07`** sebagai bobot kerentanan material pada peta zonasi kebakaran final.
-
-5. **Kebersihan Repositori & Sinkronisasi Dokumentasi Notebook**
-   - Nama file notebook masih `08_building_detection_and_identification.ipynb` (judul lama saat masih Watershed deteksi bangunan individual) dan folder output lama `results/08_building_detection/` masih tersisa.
-   - Markdown Cell 1 di notebook `08` menyebut vektor fitur berdimensi **$\mathbb{R}^{18}$**, padahal kode sebenarnya mengekstrak **21 fitur** (`FEATURE_COLS`).
-   - Direktori `__pycache__/08_sample_ground_truth.cpython-313.pyc` ikut ter-commit pada `6e8bbaa` — sebaiknya dihapus dari tracking Git dan dimasukkan ke `.gitignore`.
+#### 2. Sisa Peningkatan & Tugas Lanjutan (Prioritas Berikutnya)
+1. **Perbaikan Lanjut Kelas `Atap_Seng_Karat` (`F1 = 0,13`):**
+   - Kelas ini masih sering tertukar ke `Atap_Genteng` karena kemiripan spektral cokelat–oranye pada citra RGB serta jumlah segmen latih yang terbatas (`48` superpixel).
+   - *Rekomendasi:* Tambah titik sampel unik `Atap_Seng_Karat` yang tersebar di berbagai blok atap berbeda dan pertimbangkan penambahan fitur tekstur spasial (misal GLCM homogenitas/entropi lokal).
+2. **Ekspansi ke 11 Kelurahan & Integrasi ke Zonasi Risiko (`07`):**
+   - Saat ini `07` (zonasi risiko 11 kelurahan tanpa material atap) dan `08` (material atap baru di **Duri Selatan**, `GSD = 13.45 cm/px`) belum terhubung. Menerapkan model ke kelurahan beresolusi lebih kasar (seperti **Tanah Sereal**, `30.26 cm/px`) berisiko *domain shift*.
+   - *Rekomendasi:* Ambil sampel tambahan dari 2–3 kelurahan dengan GSD berbeda, jalankan inferensi `08` untuk 11 kelurahan, lalu **agregasikan proporsi material atap ke grid $50\text{ m} \times 50\text{ m}$ (`04`/`07`)** untuk menghasilkan peta zonasi risiko kebakaran final.
+3. **Kebersihan Repositori Lanjutan:**
+   - Hapus folder *legacy* `results/08_building_detection/`, selesaikan *untrack* `__pycache__/` yang sudah terlanjur ter-commit (`git rm -r --cached __pycache__`), serta bersihkan konstanta `PARAMS` tak terpakai di Tahap `07`.
