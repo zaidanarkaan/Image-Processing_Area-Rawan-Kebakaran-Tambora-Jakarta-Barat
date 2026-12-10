@@ -1,0 +1,52 @@
+Hybrid 3B + 3C GT Enrichment Report (Duri Selatan)
+Weak Source Mode : selftest_structural_weak
+Segmented Objects: 20340 (MBI-Guided Felzenszwalb, 47 features)
+Conf Threshold   : 0.7 | Max per class: 100
+
+Manual-Only GT Segments      : 760 (clicks=1163)
+Manual Only  5-Fold CV Acc   : 79.87% (+/- 2.90%) | Macro F1: 74.60%
+Hybrid 3B+3C 5-Fold CV Acc   : 79.47% (+/- 3.10%) | Macro F1: 75.32%
+
+=== Classification Report: Manual Only (Exp 3C) ===
+                  precision    recall  f1-score   support
+
+    Atap_Genteng       0.74      0.93      0.83       137
+ Atap_Seng_Cerah       0.85      0.86      0.86        72
+ Atap_Seng_Karat       0.53      0.20      0.29        50
+Atap_Asbes_Beton       0.83      0.74      0.78       137
+           Jalan       0.82      0.86      0.84       198
+  Pohon_Vegetasi       0.87      0.90      0.88        68
+             Air       0.75      0.66      0.70        32
+   Bayangan_Gang       0.78      0.82      0.80        66
+
+        accuracy                           0.80       760
+       macro avg       0.77      0.75      0.75       760
+    weighted avg       0.79      0.80      0.79       760
+
+=== Classification Report: Hybrid 3B+3C (Manual + Filtered Weak) ===
+                  precision    recall  f1-score   support
+
+    Atap_Genteng       0.76      0.91      0.83       137
+ Atap_Seng_Cerah       0.86      0.86      0.86        72
+ Atap_Seng_Karat       0.60      0.30      0.40        50
+Atap_Asbes_Beton       0.80      0.72      0.76       137
+           Jalan       0.81      0.84      0.83       198
+  Pohon_Vegetasi       0.87      0.90      0.88        68
+             Air       0.77      0.62      0.69        32
+   Bayangan_Gang       0.75      0.83      0.79        66
+
+        accuracy                           0.79       760
+       macro avg       0.78      0.75      0.76       760
+    weighted avg       0.79      0.79      0.79       760
+
+Accepted Weak GT Segments    : 420
+Weak GT per class:
+class_name
+Atap_Genteng        100
+Atap_Seng_Cerah     100
+Atap_Asbes_Beton    100
+Pohon_Vegetasi      100
+Jalan                18
+Atap_Seng_Karat       2
+Total Enriched GT Rows       : 1583 (manual=1163 + weak=420)
+Runtime                      : 82.89s
