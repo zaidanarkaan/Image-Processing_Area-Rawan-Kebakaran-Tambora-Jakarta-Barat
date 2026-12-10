@@ -44,8 +44,15 @@ from common_obia import (
 from exp2_mbi_glcm_features import extract_47_features
 
 
+OVERPASS_MIRRORS = [
+    "https://overpass.kumi.systems/api/interpreter",
+    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+    "https://overpass-api.de/api/interpreter",
+]
+
+
 def fetch_osm_overpass(bbox: tuple[float, float, float, float], out_json: Path) -> dict:
-    """Query Overpass API for buildings, roads, water, and vegetation inside bbox.
+    """Query Overpass API mirrors for buildings, roads, water, and vegetation inside bbox.
 
     bbox format: (south, west, north, east) in WGS84 degrees.
     """
@@ -64,12 +71,28 @@ def fetch_osm_overpass(bbox: tuple[float, float, float, float], out_json: Path) 
     >;
     out skel qt;
     """
-    resp = requests.post("https://overpass-api.de/api/interpreter", data={"data": query}, timeout=90)
-    resp.raise_for_status()
-    data = resp.json()
-    out_json.parent.mkdir(parents=True, exist_ok=True)
-    out_json.write_text(json.dumps(data), encoding="utf-8")
-    return data
+    headers = {"User-Agent": "Tambora-FireRisk-Academic-PCD/1.0"}
+    errors = []
+    for url in OVERPASS_MIRRORS:
+        try:
+            resp = requests.post(url, data={"data": query}, headers=headers, timeout=90)
+            resp.raise_for_status()
+            data = resp.json()
+            if "error" in data:
+                raise RuntimeError(f"Overpass error payload: {data['error']}")
+            n_els = len(data.get("elements", []))
+            if n_els == 0:
+                raise RuntimeError("Overpass returned 0 elements")
+            out_json.parent.mkdir(parents=True, exist_ok=True)
+            out_json.write_text(json.dumps(data), encoding="utf-8")
+            print(f"[Overpass] Berhasil mengunduh {n_els} elemen OSM dari {url}")
+            return data
+        except Exception as exc:
+            msg = f"{url} -> {exc}"
+            print(f"[Overpass] Mirror gagal: {msg}")
+            errors.append(msg)
+
+    raise RuntimeError("Semua mirror Overpass API gagal:\n  - " + "\n  - ".join(errors))
 
 
 def load_gcp_transform(gcp_json: Path) -> np.ndarray:

@@ -1,0 +1,16 @@
+Hybrid 3B + 3C GT Enrichment Report (Tanah Sereal)
+Weak Source Mode : osm
+Segmented Objects: 12766 (MBI-Guided Felzenszwalb, 47 features)
+Conf Threshold   : 0.7 | Max per class: 100
+
+Cross-kelurahan Teacher trained on ['Duri Selatan'] (760 segments).
+Accepted Weak GT Segments    : 357
+Weak GT per class:
+class_name
+Atap_Genteng        100
+Atap_Seng_Cerah     100
+Atap_Asbes_Beton    100
+Jalan                56
+Atap_Seng_Karat       1
+Total Enriched GT Rows       : 1520 (manual=1163 + weak=357)
+Runtime                      : 235.15s
