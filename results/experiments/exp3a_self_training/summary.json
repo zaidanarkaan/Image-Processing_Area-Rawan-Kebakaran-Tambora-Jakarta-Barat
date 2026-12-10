@@ -1,0 +1,45 @@
+{
+  "exp_name": "Exp 3A: Self-Training Pseudo-Labeling (47 Features)",
+  "n_features": 47,
+  "n_unique_segments": 772,
+  "cv_acc_mean": 0.7396,
+  "cv_acc_std": 0.0275,
+  "cv_macro_f1_mean": 0.6932,
+  "cv_macro_f1_std": 0.0244,
+  "oof_acc": 0.7396,
+  "oof_macro_f1": 0.6965,
+  "grouped_5_acc": 0.8342,
+  "grouped_5_macro_f1": 0.8081,
+  "per_class_f1": {
+    "Atap_Genteng": 0.7132,
+    "Atap_Seng_Cerah": 0.8702,
+    "Atap_Seng_Karat": 0.1231,
+    "Atap_Asbes_Beton": 0.7216,
+    "Jalan": 0.7716,
+    "Pohon_Vegetasi": 0.9077,
+    "Air": 0.7317,
+    "Bayangan_Gang": 0.7326
+  },
+  "seng_karat_f1": 0.1231,
+  "air_f1": 0.7317,
+  "notes": "Teacher-Student self-training (conf>=0.85, max 80/kelas, bobot 0.4) tanpa kebocoran validasi + active sampling ke Tanah Sereal.",
+  "gt_meta": {
+    "valid_clicks": 1163,
+    "unique_segments": 772,
+    "conflict_segments": 1,
+    "class_counts": {
+      "Jalan": 219,
+      "Atap_Asbes_Beton": 131,
+      "Atap_Genteng": 116,
+      "Bayangan_Gang": 82,
+      "Atap_Seng_Cerah": 68,
+      "Pohon_Vegetasi": 66,
+      "Atap_Seng_Karat": 45,
+      "Air": 45
+    }
+  },
+  "avg_pseudo_per_fold": 461.0,
+  "final_pseudo_added": 474,
+  "tanah_sereal_active_candidates": 120,
+  "runtime_sec": 26.51
+}

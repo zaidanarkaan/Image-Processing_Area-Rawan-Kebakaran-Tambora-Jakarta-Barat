@@ -1,0 +1,46 @@
+Experiment: Exp 1: 8-Class Material Baseline (38 Features)
+Features: 38 | Unique GT segments: 772
+5-Fold CV Accuracy: 73.97% (+/- 2.67%)
+5-Fold Macro F1   : 69.65% (+/- 2.14%)
+OOF Overall Acc   : 73.96% | OOF Macro F1: 69.88%
+Grouped 5-Class Diagnostic -> Acc: 83.16% | Macro F1: 79.85%
+
+=== 8-Class OOF Report (Material Preserved) ===
+                  precision    recall  f1-score   support
+
+    Atap_Genteng       0.66      0.78      0.71       116
+ Atap_Seng_Cerah       0.89      0.87      0.88        68
+ Atap_Seng_Karat       0.25      0.13      0.17        45
+Atap_Asbes_Beton       0.74      0.71      0.73       131
+           Jalan       0.75      0.80      0.77       219
+  Pohon_Vegetasi       0.91      0.89      0.90        66
+             Air       0.76      0.64      0.70        45
+   Bayangan_Gang       0.71      0.73      0.72        82
+
+        accuracy                           0.74       772
+       macro avg       0.71      0.69      0.70       772
+    weighted avg       0.73      0.74      0.73       772
+
+=== Secondary 5-Class Grouped Diagnostic (All Roofs Merged) ===
+                precision    recall  f1-score   support
+
+ Bangunan_Atap       0.91      0.89      0.90       360
+         Jalan       0.75      0.80      0.77       219
+Pohon_Vegetasi       0.91      0.89      0.90        66
+           Air       0.76      0.64      0.70        45
+ Bayangan_Gang       0.71      0.73      0.72        82
+
+      accuracy                           0.83       772
+     macro avg       0.81      0.79      0.80       772
+  weighted avg       0.83      0.83      0.83       772
+
+
+=== Dekomposisi Error Kelas Atap (OOF) ===
+Total GT segmen atap               : 360
+Total segmen atap salah prediksi   : 112
+  - Sesama material atap (tertukar): 71 (63.39%)
+  - Atap tertukar menjadi non-atap : 41 (36.61%)
+Detail Atap_Seng_Karat (n=45):
+  - Jadi Atap_Genteng    : 38
+  - Jadi Atap_Seng/Asbes : 0
+  - Jadi Non-Atap        : 1

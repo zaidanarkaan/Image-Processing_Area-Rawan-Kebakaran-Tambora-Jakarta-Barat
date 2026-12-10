@@ -1,0 +1,54 @@
+{
+  "exp_name": "Exp 1: 8-Class Material Baseline (38 Features)",
+  "n_features": 38,
+  "n_unique_segments": 772,
+  "cv_acc_mean": 0.7397,
+  "cv_acc_std": 0.0267,
+  "cv_macro_f1_mean": 0.6965,
+  "cv_macro_f1_std": 0.0214,
+  "oof_acc": 0.7396,
+  "oof_macro_f1": 0.6988,
+  "grouped_5_acc": 0.8316,
+  "grouped_5_macro_f1": 0.7985,
+  "per_class_f1": {
+    "Atap_Genteng": 0.7143,
+    "Atap_Seng_Cerah": 0.8806,
+    "Atap_Seng_Karat": 0.1739,
+    "Atap_Asbes_Beton": 0.7266,
+    "Jalan": 0.7726,
+    "Pohon_Vegetasi": 0.9008,
+    "Air": 0.6988,
+    "Bayangan_Gang": 0.7229
+  },
+  "seng_karat_f1": 0.1739,
+  "air_f1": 0.6988,
+  "notes": "Baseline 38 fitur identik Tahap 08; 4 material atap dipertahankan untuk pemodelan sebaran api.",
+  "gt_meta": {
+    "valid_clicks": 1163,
+    "unique_segments": 772,
+    "conflict_segments": 1,
+    "class_counts": {
+      "Jalan": 219,
+      "Atap_Asbes_Beton": 131,
+      "Atap_Genteng": 116,
+      "Bayangan_Gang": 82,
+      "Atap_Seng_Cerah": 68,
+      "Pohon_Vegetasi": 66,
+      "Atap_Seng_Karat": 45,
+      "Air": 45
+    }
+  },
+  "error_decomposition": {
+    "roof_gt_total": 360,
+    "roof_error_total": 112,
+    "within_roof_material_errors": 71,
+    "within_roof_error_share_pct": 63.39,
+    "roof_to_nonroof_errors": 41,
+    "roof_to_nonroof_share_pct": 36.61,
+    "seng_karat_total": 45,
+    "seng_karat_pred_as_genteng": 38,
+    "seng_karat_pred_as_other_roof": 0,
+    "seng_karat_pred_as_nonroof": 1
+  },
+  "runtime_sec": 16.52
+}

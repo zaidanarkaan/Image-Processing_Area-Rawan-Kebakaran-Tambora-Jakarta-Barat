@@ -1,0 +1,36 @@
+Experiment: Exp 2: Baseline + MBI/MSI + GLCM (47 Features)
+Features: 47 | Unique GT segments: 772
+5-Fold CV Accuracy: 73.97% (+/- 2.74%)
+5-Fold Macro F1   : 68.89% (+/- 2.28%)
+OOF Overall Acc   : 73.96% | OOF Macro F1: 69.25%
+Grouped 5-Class Diagnostic -> Acc: 83.42% | Macro F1: 80.80%
+
+=== 8-Class OOF Report (Material Preserved) ===
+                  precision    recall  f1-score   support
+
+    Atap_Genteng       0.65      0.80      0.72       116
+ Atap_Seng_Cerah       0.89      0.84      0.86        68
+ Atap_Seng_Karat       0.17      0.07      0.10        45
+Atap_Asbes_Beton       0.74      0.70      0.72       131
+           Jalan       0.75      0.80      0.78       219
+  Pohon_Vegetasi       0.92      0.89      0.91        66
+             Air       0.79      0.69      0.74        45
+   Bayangan_Gang       0.71      0.73      0.72        82
+
+        accuracy                           0.74       772
+       macro avg       0.70      0.69      0.69       772
+    weighted avg       0.72      0.74      0.73       772
+
+=== Secondary 5-Class Grouped Diagnostic (All Roofs Merged) ===
+                precision    recall  f1-score   support
+
+ Bangunan_Atap       0.91      0.88      0.90       360
+         Jalan       0.75      0.80      0.78       219
+Pohon_Vegetasi       0.92      0.89      0.91        66
+           Air       0.79      0.69      0.74        45
+ Bayangan_Gang       0.71      0.73      0.72        82
+
+      accuracy                           0.83       772
+     macro avg       0.82      0.80      0.81       772
+  weighted avg       0.84      0.83      0.84       772
+

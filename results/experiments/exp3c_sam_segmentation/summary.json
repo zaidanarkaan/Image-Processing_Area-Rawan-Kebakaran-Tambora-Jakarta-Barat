@@ -1,0 +1,49 @@
+{
+  "exp_name": "Exp 3C: Edge-Aware Segmentation (classical_mbi_felzenszwalb, 47 Features)",
+  "n_features": 47,
+  "n_unique_segments": 760,
+  "cv_acc_mean": 0.7987,
+  "cv_acc_std": 0.029,
+  "cv_macro_f1_mean": 0.746,
+  "cv_macro_f1_std": 0.0497,
+  "oof_acc": 0.7987,
+  "oof_macro_f1": 0.7471,
+  "grouped_5_acc": 0.8868,
+  "grouped_5_macro_f1": 0.8329,
+  "per_class_f1": {
+    "Atap_Genteng": 0.8285,
+    "Atap_Seng_Cerah": 0.8552,
+    "Atap_Seng_Karat": 0.2899,
+    "Atap_Asbes_Beton": 0.7799,
+    "Jalan": 0.8395,
+    "Pohon_Vegetasi": 0.8841,
+    "Air": 0.7,
+    "Bayangan_Gang": 0.8
+  },
+  "seng_karat_f1": 0.2899,
+  "air_f1": 0.7,
+  "notes": "Segmentasi berbasis batas objek (classical_mbi_felzenszwalb, 20340 objek) menggantikan grid SLIC reguler, dievaluasi dengan 47 fitur.",
+  "gt_meta": {
+    "valid_clicks": 1163,
+    "unique_segments": 760,
+    "conflict_segments": 0,
+    "class_counts": {
+      "Jalan": 198,
+      "Atap_Genteng": 137,
+      "Atap_Asbes_Beton": 137,
+      "Atap_Seng_Cerah": 72,
+      "Pohon_Vegetasi": 68,
+      "Bayangan_Gang": 66,
+      "Atap_Seng_Karat": 50,
+      "Air": 32
+    }
+  },
+  "backend": "classical_mbi_felzenszwalb",
+  "dl_packages_available": {
+    "torch": false,
+    "ultralytics": false,
+    "segment_anything": false
+  },
+  "n_segmented_objects": 20340,
+  "runtime_sec": 82.25
+}

@@ -1,0 +1,47 @@
+{
+  "exp_name": "Exp 2: Baseline + MBI/MSI + GLCM (47 Features)",
+  "n_features": 47,
+  "n_unique_segments": 772,
+  "cv_acc_mean": 0.7397,
+  "cv_acc_std": 0.0274,
+  "cv_macro_f1_mean": 0.6889,
+  "cv_macro_f1_std": 0.0228,
+  "oof_acc": 0.7396,
+  "oof_macro_f1": 0.6925,
+  "grouped_5_acc": 0.8342,
+  "grouped_5_macro_f1": 0.808,
+  "per_class_f1": {
+    "Atap_Genteng": 0.7181,
+    "Atap_Seng_Cerah": 0.8636,
+    "Atap_Seng_Karat": 0.0952,
+    "Atap_Asbes_Beton": 0.7188,
+    "Jalan": 0.7753,
+    "Pohon_Vegetasi": 0.9077,
+    "Air": 0.7381,
+    "Bayangan_Gang": 0.7229
+  },
+  "seng_karat_f1": 0.0952,
+  "air_f1": 0.7381,
+  "notes": "Menambahkan MBI/MSI multi-skala 4-arah (Huang & Zhang 2012) + 5 fitur GLCM per segmen (Kuffer et al. 2016).",
+  "gt_meta": {
+    "valid_clicks": 1163,
+    "unique_segments": 772,
+    "conflict_segments": 1,
+    "class_counts": {
+      "Jalan": 219,
+      "Atap_Asbes_Beton": 131,
+      "Atap_Genteng": 116,
+      "Bayangan_Gang": 82,
+      "Atap_Seng_Cerah": 68,
+      "Pohon_Vegetasi": 66,
+      "Atap_Seng_Karat": 45,
+      "Air": 45
+    }
+  },
+  "delta_vs_exp1": {
+    "cv_acc_pct_pt": 0.0,
+    "macro_f1_pct_pt": -0.76,
+    "seng_karat_f1_diff": -0.0787
+  },
+  "runtime_sec": 16.06
+}

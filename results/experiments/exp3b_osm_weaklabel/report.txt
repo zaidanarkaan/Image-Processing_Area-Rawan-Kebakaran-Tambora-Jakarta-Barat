@@ -1,0 +1,36 @@
+Experiment: Exp 3B: Weak-Label Filtering & Material Refinement (47 Features)
+Features: 47 | Unique GT segments: 772
+5-Fold CV Accuracy: 74.22% (+/- 2.59%)
+5-Fold Macro F1   : 69.64% (+/- 2.43%)
+OOF Overall Acc   : 74.22% | OOF Macro F1: 69.98%
+Grouped 5-Class Diagnostic -> Acc: 83.68% | Macro F1: 80.80%
+
+=== 8-Class OOF Report (Material Preserved) ===
+                  precision    recall  f1-score   support
+
+    Atap_Genteng       0.66      0.79      0.72       116
+ Atap_Seng_Cerah       0.92      0.82      0.87        68
+ Atap_Seng_Karat       0.24      0.11      0.15        45
+Atap_Asbes_Beton       0.71      0.72      0.71       131
+           Jalan       0.76      0.80      0.78       219
+  Pohon_Vegetasi       0.92      0.89      0.91        66
+             Air       0.78      0.69      0.73        45
+   Bayangan_Gang       0.71      0.73      0.72        82
+
+        accuracy                           0.74       772
+       macro avg       0.71      0.70      0.70       772
+    weighted avg       0.73      0.74      0.73       772
+
+=== Secondary 5-Class Grouped Diagnostic (All Roofs Merged) ===
+                precision    recall  f1-score   support
+
+ Bangunan_Atap       0.91      0.89      0.90       360
+         Jalan       0.76      0.80      0.78       219
+Pohon_Vegetasi       0.92      0.89      0.91        66
+           Air       0.78      0.69      0.73        45
+ Bayangan_Gang       0.71      0.73      0.72        82
+
+      accuracy                           0.84       772
+     macro avg       0.82      0.80      0.81       772
+  weighted avg       0.84      0.84      0.84       772
+
